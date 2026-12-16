@@ -1,0 +1,27 @@
+Traceback (most recent call last):
+  File "D:\Programação\teste tela\arcade_usb.py", line 281, in run
+    for x,y,x1,y1 in rs: sent+=self.lcd.draw(a[y:y1,x:x1],x,y)
+                               ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "D:\Programação\teste tela\arcade_usb.py", line 184, in draw
+    self.command(197, x, y, x+w-1, y+h-1)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Programação\teste tela\arcade_usb.py", line 178, in command
+    self.s.write(packed.to_bytes(5, 'big') + bytes([code]))
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Alexandre\AppData\Local\Programs\Python\Python313\Lib\site-packages\serial\serialwin32.py", line 317, in write
+    raise SerialException("WriteFile failed ({!r})".format(ctypes.WinError()))
+serial.serialutil.SerialException: WriteFile failed (PermissionError(13, 'O dispositivo não reconhece o comando.', None, 22))
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "D:\Programação\teste tela\arcade_usb.py", line 443, in <module>
+    try: main()
+         ~~~~^^
+  File "D:\Programação\teste tela\arcade_usb.py", line 440, in main
+    play(args)
+    ~~~~^^^^^^
+  File "D:\Programação\teste tela\arcade_usb.py", line 321, in play
+    if sender.error: raise RuntimeError('Erro de transmissao LCD') from sender.error
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: Erro de transmissao LCD

@@ -1,0 +1,38 @@
+USB RETRO ARCADE - versao inicial
+Windows 64 bits, Python 64 bits (3.10+), Turing Smart Screen Rev A 480x320.
+
+1. Extraia todos os arquivos para uma pasta gravavel.
+2. Feche o software original do LCD e outros jogos que usam COM4.
+3. Abra INICIAR_ARCADE.bat (instala numpy e pyserial se faltarem).
+   Alternativa no PowerShell: py -m pip install numpy pyserial
+   Depois: py arcade_usb.py
+4. Escolha uma ROM descompactada. O console e detectado pela extensao
+   quando inequívoca; .bin exige escolher Atari 2600 ou Mega Drive.
+5. Clique JOGAR NA TELA USB. O core libretro DLL correspondente e baixado
+   do buildbot oficial na primeira execucao. Depois funciona offline.
+6. Mantenha o terminal do jogo ativo. ESC fecha o jogo e volta ao menu.
+
+Setas: direcional. Z/X: B/A no RetroPad; no GB/GBA Z=A, X=B.
+A/S: Y/X. Q/W: L/R. Enter: Start. Shift: Select.
+Atari 2600: setas, Z/X fogo, Enter Reset, Shift Select.
+P pausa, F5 salva estado, F8 carrega estado, F2 reinicia, ESC sai.
+Saves ficam em saves/; ROMs e BIOS nao sao incluidos.
+
+FPS LCD e um limite de envio, nao velocidade do emulador. Comece em 15.
+fit: conserva proporcao; native: menor imagem e menos dados; stretch:
+preenche toda a tela, podendo distorcer. Se necessario, tente native.
+Se a COM4 der erro, confira a porta e feche outros programas; opcionalmente
+marque Desativar RTS/CTS. Inverta a tela se a orientacao estiver errada.
+Em caso de erro consulte arcade_error.log.
+
+Limitacoes: sem som, sem joystick USB, sem ROMs compactadas, Atari 2600
+apenas (sem 5200/7800), jogos de paddle nao tem controle analogico.
+Nao testado em Windows com os cores reais nem na tela fisica. Foram
+validados em ambiente Linux o carregamento de um core de teste ABI,
+conversao de pixel, estados e atualizacao parcial.
+
+Cores: Stella, Gambatte, mGBA, FCEUmm, Snes9x, Genesis Plus GX.
+Fontes e licencas: https://docs.libretro.com/guides/core-list/
+Download: https://buildbot.libretro.com/nightly/windows/x86_64/latest/
+API: https://github.com/libretro/libretro-common/blob/master/include/libretro.h
+Protocolo LCD: https://github.com/mathoudebine/turing-smart-screen-python

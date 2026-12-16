@@ -1,0 +1,62 @@
+NES ESP32 V13.1 - PROJETO CONSOLIDADO
+=====================================
+Base: video V9, biblioteca e Wi-Fi V11, pausa/save/configuracoes/I2S V13,
+correcao de memoria do save V13.1 e mappers V3/227.
+
+INSTALACAO (recomendada)
+1. Extraia este ZIP em uma NOVA pasta, ao lado da pasta antiga.
+   Nao apague a pasta anterior ainda.
+2. Execute PREPARAR_PROJETO.bat. Escolha 1 (padrao). Selecione a pasta
+   antiga nes_mario3_esp32_teste1 ou confirme a sugestao de caminho.
+   O programa copia apenas o core src atualizado, sem backups, para a nova pasta.
+   Preserva a configuracao BOTAO_B da pasta antiga.
+3. Abra nes_esp32/nes_esp32.ino no Arduino IDE.
+   Use a mesma placa ESP32 classica, Arduino ESP32 Core 3.3.12 e LovyanGFX.
+   Mantenha a mesma tabela de particoes (partitions.csv incluido), flash 4 MiB,
+   CPU 240 MHz e Erase All Flash DESATIVADO.
+4. Compile, grave e teste jogos, pausa, save/load e Wi-Fi. So depois arquive
+   o projeto antigo. Os jogos e saves ja gravados no ESP32 nao sao copiados
+   pelo instalador; devem permanecer na Flash se nao a apagar.
+
+A pasta src nao esta no ZIP inicial: o core Nofrendo completo estava na pasta
+local do usuario e nao foi enviado nesta conversa. Copiar o core ja funcional
+preserva as fontes exatas. Alternativamente escolha 2 no instalador para baixar
+as fontes publicas e reaplicar todos os patches em uma pasta temporaria.
+Esta segunda opcao depende de o upstream continuar compativel; nao foi testada
+com o download real neste ambiente. Tambem aceita um ZIP original local:
+  py -3 PREPARAR_PROJETO.py --download C:\caminho\arduino-nofrendo.zip
+Depois de preparar src, a pasta nova e independente da anterior. Guarde-a inteira.
+O arquivo core_setup.zip contem somente os insumos do modo de reconstrucao;
+nao e um patch a ser extraido manualmente e nao entra no sketch.
+
+CONFIGURACOES
+- Video: 384x288 padrao, 20 MHz, blocos de 8 linhas, algoritmo 2, dual core V9.
+- ROMs: mappers 0, 1, 2, 3, 4, 7, 66 e 227 (restricoes de CHR mantidas).
+- LittleFS: 1408 KiB brutos; ROM individual ate 576 KiB incluindo cabecalho.
+- Wi-Fi no menu: NES-ESP32 / retro1234 / http://192.168.4.1
+- A/START joga; ESQ/DIR escolhe; CIMA + START por 650 ms abre a pausa.
+- Pausa: continuar, salvar, carregar, resolucao, volume e voltar aos jogos.
+- Save SNSS experimental: mappers 0/4 com CHR-ROM; 1 por ROM.
+  V13.1 libera temporariamente 60 KiB de snapshot antes de salvar/carregar.
+  Nao garante estado perfeito para todo jogo; mapper 227 ainda nao salva.
+- I2S MAX98357A: desativado por padrao ate instalar o modulo.
+  Remova o circuito antigo BC337 do GPIO5. Habilite em audio_nes.h quando pronto.
+  VIN 3,3 V regulados com corrente suficiente; GND comum; BCLK GPIO5;
+  WS GPIO15; DIN GPIO2; alto-falante 8 ohms entre SPK+ e SPK- (nenhum ao GND).
+  GPIO2/5/15 sao pinos de boot; confira o modulo se houver dificuldade de start.
+- NVS guarda resolucao e volume; LittleFS guarda ROMs e saves.
+- GPIO36 botao B: true somente se conectado com pull-up externo.
+
+ARQUIVOS
+nes_esp32.ino  : biblioteca, Wi-Fi, Flash, menu principal
+port.cpp       : video V9, botoes, integracao do menu de pausa
+pause_nes.h    : pausa, configuracoes, save/load e correcao de RAM V13.1
+audio_nes.h    : driver I2S opcional
+partitions.csv : tabela V3, mesma da versao atual
+src/           : core Nofrendo e mappers (criado pelo preparador)
+
+Nao ha ROMs no pacote, pois a biblioteca permanece no aparelho e pode ser
+carregada pelo Wi-Fi. Nenhum arquivo .cpp de backup deve ficar no sketch.
+Consolidacao reproduz os patches anteriores; nao foi feita nova compilacao
+Xtensa ou teste fisico desta pasta. O instalador verifica marcadores do core
+antes de instalar, mas nao substitui um teste completo no hardware.

@@ -1,0 +1,19 @@
+NES ESP32 V13.1 - Correcao experimental da RAM para Save State
+
+Extraia o ZIP na pasta principal do projeto (onde existe nes_esp32).
+Execute CORRIGIR_SAVE.bat. O instalador substitui apenas pause_nes.h,
+com backup fora do sketch. Alternativa manual: copie SAVE_V13_1/pause_nes.h
+para nes_esp32/pause_nes.h. Mantenha as particoes e Erase All Flash desativado.
+
+O snapshot indexado de 61440 bytes e liberado ao salvar/carregar com jogo
+pausado. A tarefa LCD espera seu semaforo, sem ler os buffers liberados.
+Ao continuar, os buffers sao recriados e o modo DUAL e retomado se houver RAM.
+Se nao houver, o video opera em modo SYNC ate reiniciar o jogo.
+A verificacao de RAM do SNSS foi mantida. Fragmentacao ainda pode impedir save.
+
+Teste no Mario 3: pause com CIMA+START, salve, avance, carregue, depois
+reinicie e teste o carregamento novamente. Envie logs V13.1 SAVE RAM,
+V13.1 SNSS SAVE e V13.1 VIDEO caso haja problema.
+Nao altera ROMs, mappers, audio, particoes ou configuracoes de resolucao.
+Save permanece experimental, restrito aos mappers 0/4 com CHR-ROM.
+Nao compilado para ESP32 nem testado fisicamente.
