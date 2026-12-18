@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include "controle_nes.h"
 #include <Preferences.h>
 #include <stdio.h>
 #define LGFX_USE_V1
@@ -86,7 +87,6 @@ extern "C" void arcade_count_emu_frame(void){ __atomic_add_fetch(&emuFrames,1u,_
 static uint32_t readEmuFrames(){return __atomic_load_n(&emuFrames,__ATOMIC_RELAXED);}
 static uint32_t skippedBusy=0;
 static uint32_t readSkipped(){return __atomic_load_n(&skippedBusy,__ATOMIC_RELAXED);}
-static constexpr bool BOTAO_B=false; // true apenas com GPIO36 ligado e pull-up externo
 static constexpr int WNES=256,HNES=240;
 static esp_timer_handle_t nesTimer=nullptr;
 static uint64_t nesTimerPeriod=1000000ULL/60;
@@ -158,7 +158,7 @@ void telaMenu(const char *const *names,int count,int selected,const char *networ
   gfx->setTextSize(1);gfx->setTextColor(muted,bg);gfx->setCursor(12,239);
   gfx->printf("Jogo %d/%d  |  Livre: %u KiB",count?selected+1:0,count,freeKiB);
   gfx->setTextSize(2);gfx->setTextColor(text,bg);gfx->setCursor(12,254);gfx->print(network);
-  gfx->setCursor(12,278);gfx->print("ESQ/DIR: escolher | A/START: jogar");
+  gfx->setCursor(12,278);gfx->print("DIRECIONAIS: escolher | A/START: jogar");
   gfx->setTextSize(1);gfx->setTextColor(muted,bg);gfx->setCursor(12,304);gfx->print("Wi-Fi somente no menu | CIMA + START: pausa");
 }
 void iniciarEmulador(const char *path){
@@ -338,8 +338,13 @@ static void videoBlit(bitmap_t *b,int,rect_t*){
   xSemaphoreGive(frameReady);
 }
 static viddriver_t driver={"R61529 I2S DMA",videoInit,videoEnd,videoMode,videoPalette,videoClear,videoLock,videoUnlock,videoBlit,false};
-struct Key{int pin;int event;bool previous;};
-static Key keys[]={{33,event_joypad1_right,false},{4,event_joypad1_left,false},{34,event_joypad1_a,false},{35,event_joypad1_start,false},{36,event_joypad1_b,false},{39,event_joypad1_up,false}};
+struct Key{uint8_t mask;int event;bool previous;};
+static Key keys[]={
+  {PAD_A,event_joypad1_a,false},{PAD_B,event_joypad1_b,false},
+  {PAD_SELECT,event_joypad1_select,false},{PAD_START,event_joypad1_start,false},
+  {PAD_UP,event_joypad1_up,false},{PAD_DOWN,event_joypad1_down,false},
+  {PAD_LEFT,event_joypad1_left,false},{PAD_RIGHT,event_joypad1_right,false}
+};
 static void keyEvent(int e,bool pressed){event_t f=event_get(e);if(f)f(pressed?INP_STATE_MAKE:INP_STATE_BREAK);}
 #include "pause_nes.h"
 static void timerCallback(void*){if(tickFn)tickFn();}
@@ -349,7 +354,7 @@ void *mem_alloc(int n,bool){return n>0?heap_caps_malloc(n,MALLOC_CAP_INTERNAL|MA
 void osd_getvideoinfo(vidinfo_t *v){v->default_width=WNES;v->default_height=HNES;v->driver=&driver;}
 void osd_getsoundinfo(sndinfo_t *s){s->sample_rate=AUDIO_RATE;s->bps=16;}
 void osd_setsound(void (*playfunc)(void*,int)){audioStart(playfunc);}
-int osd_init(){nofrendo_log_chain_logfunc(logger);for(auto &k:keys){if(k.pin==36&&!BOTAO_B)continue;pinMode(k.pin,k.pin>=34?INPUT:INPUT_PULLUP);}return 0;}
+int osd_init(){nofrendo_log_chain_logfunc(logger);return 0;}
 void osd_shutdown(){audioStop();if(nesTimer){esp_timer_stop(nesTimer);esp_timer_delete(nesTimer);nesTimer=nullptr;}}
 int osd_main(int,char *argv[]){config.filename=configPath;return main_loop(argv[0],system_nes);}
 int osd_installtimer(int frequency,void *func,int,void*,int){
@@ -361,27 +366,20 @@ int osd_installtimer(int frequency,void *func,int,void*,int){
   return esp_timer_start_periodic(nesTimer,nesTimerPeriod)==ESP_OK?0:-1;
 }
 void osd_getinput(){
-  bool right=digitalRead(33)==LOW,left=digitalRead(4)==LOW;
-  // A + Start simultaneos = Select; esquerda + direita = baixo.
-  bool a=digitalRead(34)==LOW, start=digitalRead(35)==LOW;
-  // CIMA + START: abre o menu sem enviar este acorde ao jogo.
-  bool up=digitalRead(39)==LOW;
+  uint8_t buttons=controleLer();
+  // Mantem o atalho CIMA+START da V13.1, agora com os demais botoes independentes.
   static bool pauseHeld=false;static uint32_t pauseSince=0;
-  if(start&&up){
+  if((buttons&(PAD_UP|PAD_START))==(PAD_UP|PAD_START)){
     if(!pauseHeld){pauseHeld=true;pauseSince=millis();}
   }else pauseHeld=false;
   bool pauseNow=pauseHeld&&millis()-pauseSince>=650;
-  if(pauseHeld){start=false;up=false;}
-  bool chord=a&&start, down=left&&right;static bool prevSelect=false,prevDown=false;
-  if(chord!=prevSelect){keyEvent(event_joypad1_select,chord);prevSelect=chord;}
-  if(down!=prevDown){keyEvent(event_joypad1_down,down);prevDown=down;}
-  bool v[]={right&&!down,left&&!down,a&&!chord,start&&!chord,BOTAO_B&&(digitalRead(36)==LOW),up&&!down};
-  static_assert(sizeof(v)/sizeof(v[0])==sizeof(keys)/sizeof(keys[0]), "key count mismatch");
-  for(unsigned i=0;i<sizeof(keys)/sizeof(keys[0]);i++){if(v[i]!=keys[i].previous){keyEvent(keys[i].event,v[i]);keys[i].previous=v[i];}}
+  if(pauseHeld)buttons &= uint8_t(~(PAD_UP|PAD_START));
+  for(auto &k:keys){
+    bool pressed=(buttons&k.mask)!=0;
+    if(pressed!=k.previous){keyEvent(k.event,pressed);k.previous=pressed;}
+  }
   if(pauseNow){
     for(auto &k:keys){if(k.previous){keyEvent(k.event,false);k.previous=false;}}
-    if(prevSelect){keyEvent(event_joypad1_select,false);prevSelect=false;}
-    if(prevDown){keyEvent(event_joypad1_down,false);prevDown=false;}
     pauseMenu();pauseHeld=false;
   }
 }

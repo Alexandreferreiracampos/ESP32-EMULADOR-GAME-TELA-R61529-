@@ -97,7 +97,7 @@ static const char *loadGame(){
   Serial.printf("V13 LOAD %d: %s\n",rc,saveName);
   return rc==0?"Progresso carregado!":"Erro no load; reinicie o jogo";
 }
-static uint8_t pauseButtons(){return (digitalRead(4)==LOW?1:0)|(digitalRead(33)==LOW?2:0)|(digitalRead(34)==LOW?4:0)|(digitalRead(35)==LOW?8:0)|(digitalRead(39)==LOW?16:0);}
+static uint8_t pauseButtons(){return controleLer();}
 static void drawPause(int selected,const char *message){
   constexpr uint16_t bg=0x0862,row=0x1925,cyan=0x5EFF,text=0xFFFF;
   gfx->fillScreen(bg);gfx->fillRect(0,0,480,43,row);
@@ -108,7 +108,7 @@ static void drawPause(int selected,const char *message){
   for(int i=0;i<6;i++){int y=49+i*34;bool sel=i==selected;uint16_t c=sel?cyan:row;
     gfx->fillRoundRect(8,y,464,30,4,c);gfx->setTextSize(2);gfx->setTextColor(sel?bg:text,c);gfx->setCursor(14,y+7);gfx->printf("%c %s",sel?'>':' ',labels[i]);}
   gfx->setTextSize(1);gfx->setTextColor(text,bg);gfx->setCursor(12,260);gfx->print(message);
-  gfx->setCursor(12,279);gfx->print("ESQ/DIR: navegar  |  A/START: confirmar  |  CIMA: reduzir ajuste");
+  gfx->setCursor(12,279);gfx->print("DIRECIONAIS: navegar | A/START: confirmar | B: reduzir ajuste");
   gfx->setCursor(12,296);gfx->print("Save experimental: mapper 0/4 com CHR-ROM, um por ROM");
 }
 static void pauseMenu(){
@@ -126,13 +126,13 @@ static void pauseMenu(){
     if(b!=last){last=b;changed=millis();}
     if(b!=stable&&millis()-changed>=35){
       uint8_t pressed=b&~stable;stable=b;bool redraw=true;
-      if(pressed&1){selected=(selected+5)%6;message="";}
-      else if(pressed&2){selected=(selected+1)%6;message="";}
-      else if((pressed&16)&&(selected==3||selected==4)){
+      if(pressed&(PAD_LEFT|PAD_UP)){selected=(selected+5)%6;message="";}
+      else if(pressed&(PAD_RIGHT|PAD_DOWN)){selected=(selected+1)%6;message="";}
+      else if((pressed&PAD_B)&&(selected==3||selected==4)){
         if(selected==3)setDisplayMode((MODO_TELA+9)%10);
         else AUDIO_VOLUME=max(0,AUDIO_VOLUME-10);
         message="Ajuste alterado";
-      }else if(pressed&12){
+      }else if(pressed&(PAD_A|PAD_START)){
         switch(selected){
           case 0:done=true;break;
           case 1:message=saveGame();break;

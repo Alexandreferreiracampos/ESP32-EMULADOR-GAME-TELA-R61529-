@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include "controle_nes.h"
 #include <LittleFS.h>
 #include <WiFi.h>
 #include <WebServer.h>
@@ -177,7 +178,7 @@ class GameManager {
       File f=LittleFS.open(paths[i].c_str(),"r");unsigned n=f?(unsigned)f.size():0;f.close();
       String p=escapeHtml(paths[i]);h+=F("<div class='row'><b>");h+=escapeHtml(paths[i].substring(1));h+=F("</b><br><small>");h+=String(n/1024.0,1);h+=F(" KiB</small><form action='/play' method='post' style='display:inline-block;margin-left:12px'><input type='hidden' name='path' value=\"");h+=p;h+=F("\"><button>Jogar</button></form> <form action='/delete' method='post' style='display:inline-block' onsubmit=\"return confirm('Excluir este jogo?')\"><input type='hidden' name='path' value=\"");h+=p;h+=F("\"><button class='del'>Excluir</button></form></div>");
     }
-    h+=F("</section><p>Ao jogar, o Wi-Fi sera desligado para liberar RAM. Pressione EN/RESET ou segure CIMA + START por 2 segundos para voltar ao menu.</p><a href='/'>Atualizar lista</a></html>");return h;
+    h+=F("</section><p>Ao jogar, o Wi-Fi sera desligado para liberar RAM. Pressione EN/RESET ou segure CIMA + START para abrir a pausa e escolha Voltar aos jogos.</p><a href='/'>Atualizar lista</a></html>");return h;
   }
   void sendPage(int code=200,const String &msg=""){
     server.sendHeader("Cache-Control","no-store");server.send(code,"text/html; charset=utf-8",page(msg));
@@ -217,19 +218,18 @@ class GameManager {
     if(!ok){cleanup();if(!status.length())status="Nenhuma ROM recebida.";}
     uploadSeen=uploadOK=uploadDone=false;scan();sendPage(ok?200:400,status);
   }
-  uint8_t buttons(){return (digitalRead(4)==LOW?1:0)|(digitalRead(33)==LOW?2:0)|(digitalRead(39)==LOW?4:0)|(digitalRead(34)==LOW?8:0)|(digitalRead(35)==LOW?16:0);}
+  uint8_t buttons(){return controleLer();}
   void input(){
     uint8_t raw=buttons();if(raw!=lastRaw){lastRaw=raw;changed=millis();}
     if(raw==stable||millis()-changed<30)return;
-    uint8_t pressed=raw&~stable;stable=raw;if(!count)return;
-    if(pressed& (1|4)){selected=(selected+count-1)%count;dirty=true;}
-    else if(pressed&2){selected=(selected+1)%count;dirty=true;}
-    else if(pressed&(8|16))requestGame(paths[selected]);
+    uint8_t pressed=raw&~stable;stable=raw;controleLog(stable);if(!count)return;
+    if(pressed&(PAD_LEFT|PAD_UP)){selected=(selected+count-1)%count;dirty=true;}
+    else if(pressed&(PAD_RIGHT|PAD_DOWN)){selected=(selected+1)%count;dirty=true;}
+    else if(pressed&(PAD_A|PAD_START))requestGame(paths[selected]);
   }
 public:
   void run(){
-    pinMode(4,INPUT_PULLUP);pinMode(33,INPUT_PULLUP);pinMode(34,INPUT);pinMode(35,INPUT);pinMode(39,INPUT);
-    stable=lastRaw=buttons();changed=millis();
+    stable=lastRaw=buttons();changed=millis();controleLog(stable);
     if(fsReady)LittleFS.remove(TEMP_PATH);scan();
     // Nao usar WiFi.begin() ou armazenar credenciais da rede residencial.
     WiFi.persistent(false);WiFi.mode(WIFI_AP);apOK=WiFi.softAP(AP_NAME,AP_PASSWORD);
@@ -253,7 +253,7 @@ public:
 };
 
 void setup(){
-  Serial.begin(115200);delay(250);setCpuFrequencyMhz(240);iniciarLCD();
+  Serial.begin(115200);delay(250);setCpuFrequencyMhz(240);iniciarLCD();controleIniciar();
   // Consome o pedido antes de qualquer operacao. Reset fisico volta ao menu.
   char chosen[MAX_PATH]={};
   if(esp_reset_reason()==ESP_RST_SW && bootRequest.magic==BOOT_MAGIC){
